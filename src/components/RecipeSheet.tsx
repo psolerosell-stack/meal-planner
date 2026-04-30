@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_RECIPES, type DayKey } from '@/lib/defaultData';
@@ -6,24 +6,33 @@ import useStore from '@/store';
 
 interface Props {
   dayKey: DayKey | null;
+  initialMeal: 'lunch' | 'dinner';
   open: boolean;
   onClose: () => void;
   onAskAI: (prompt: string) => void;
 }
 
-export default function RecipeSheet({ dayKey, open, onClose, onAskAI }: Props) {
+export default function RecipeSheet({ dayKey, initialMeal, open, onClose, onAskAI }: Props) {
   const weekMenu = useStore((s) => s.weekMenu);
+  const [activeMeal, setActiveMeal] = useState<'lunch' | 'dinner'>(initialMeal);
   const startY = useRef(0);
+
+  // Sync activeMeal when the sheet opens for a different meal
+  const prevOpen = useRef(false);
+  if (open && !prevOpen.current) {
+    prevOpen.current = true;
+    if (activeMeal !== initialMeal) setActiveMeal(initialMeal);
+  }
+  if (!open) prevOpen.current = false;
 
   if (!dayKey) return null;
 
   const day = weekMenu[dayKey];
-  const recipeKey = `${dayKey}_lunch`;
+  const mealName = activeMeal === 'lunch' ? day.lunch : day.dinner;
+  const recipeKey = `${dayKey}_${activeMeal}`;
   const recipe = DEFAULT_RECIPES[recipeKey];
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    startY.current = e.clientY;
-  };
+  const handlePointerDown = (e: React.PointerEvent) => { startY.current = e.clientY; };
   const handlePointerMove = (e: React.PointerEvent) => {
     if (e.clientY - startY.current > 60) onClose();
   };
@@ -45,11 +54,35 @@ export default function RecipeSheet({ dayKey, open, onClose, onAskAI }: Props) {
         </div>
 
         <div style={{ overflowY: 'auto', height: 'calc(100% - 32px)', padding: '0 20px 40px' }}>
+          {/* Lunch / Dinner switcher */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            {(['lunch', 'dinner'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setActiveMeal(m)}
+                style={{
+                  flex: 1,
+                  padding: '8px 0',
+                  borderRadius: 10,
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  fontFamily: 'DM Mono, monospace',
+                  background: activeMeal === m ? 'var(--clr-accent)' : 'var(--surf2)',
+                  color: activeMeal === m ? 'var(--bg)' : 'var(--clr-muted)',
+                  fontWeight: activeMeal === m ? 500 : 400,
+                  transition: 'all 0.15s',
+                }}
+              >
+                {m === 'lunch' ? '☀ Almuerzo' : '🌙 Cena'}
+              </button>
+            ))}
+          </div>
+
           <SheetHeader className="mb-4">
             <SheetTitle style={{ fontFamily: 'Fraunces, serif', fontWeight: 300, fontSize: 20, color: 'var(--clr-text)', textAlign: 'left' }}>
-              {day.lunch}
+              {mealName}
             </SheetTitle>
-            <p style={{ fontSize: 11, color: 'var(--clr-muted)', marginTop: 2 }}>☀ Almuerzo · 🌙 {day.dinner}</p>
           </SheetHeader>
 
           {recipe ? (
@@ -80,14 +113,14 @@ export default function RecipeSheet({ dayKey, open, onClose, onAskAI }: Props) {
               ))}
             </>
           ) : (
-            <p style={{ color: 'var(--clr-muted)', fontSize: 13 }}>Sin receta guardada para este día.</p>
+            <p style={{ color: 'var(--clr-muted)', fontSize: 13 }}>Sin receta guardada. Pídela a la IA →</p>
           )}
 
           <Button
             variant="outline"
             className="w-full mt-6 border-[var(--clr-accent)]/30 text-[var(--clr-accent)] bg-transparent"
             onClick={() => {
-              onAskAI(`Dame la receta completa detallada para: ${day.lunch}. Incluye ingredientes para 2 personas y todos los pasos.`);
+              onAskAI(`Dame la receta completa detallada para: ${mealName}. Ingredientes para 2 personas y todos los pasos.`);
               onClose();
             }}
           >

@@ -9,7 +9,7 @@ import { DAY_NAMES, type DayData, type DayKey } from '@/lib/defaultData';
 interface Props {
   dayKey: DayKey;
   data: DayData;
-  onTap: () => void;
+  onTap: (meal: 'lunch' | 'dinner') => void;
 }
 
 export default function DayCard({ dayKey, data, onTap }: Props) {
@@ -39,10 +39,6 @@ export default function DayCard({ dayKey, data, onTap }: Props) {
           : 'border border-[var(--border)] bg-[var(--surf)]',
         isDragging ? 'border border-[var(--clr-accent)]' : '',
       ].join(' ')}
-      onClick={() => {
-        if (editingField) return;
-        onTap();
-      }}
     >
       <div style={{ display: 'flex', alignItems: 'center', padding: '13px 14px', gap: 10 }}>
         <span
@@ -59,6 +55,7 @@ export default function DayCard({ dayKey, data, onTap }: Props) {
         </span>
 
         <div style={{ flex: 1, minWidth: 0 }}>
+          {/* Almuerzo */}
           {editingField === 'lunch' ? (
             <Input
               autoFocus
@@ -74,13 +71,15 @@ export default function DayCard({ dayKey, data, onTap }: Props) {
             />
           ) : (
             <span
+              onClick={(e) => { e.stopPropagation(); onTap('lunch'); }}
               onDoubleClick={(e) => { e.stopPropagation(); setEditingField('lunch'); }}
-              style={{ fontSize: 11, color: '#8ee8b8', display: 'block', lineHeight: 1.5, cursor: 'text' }}
+              style={{ fontSize: 11, color: '#8ee8b8', display: 'block', lineHeight: 1.5, cursor: 'pointer', padding: '2px 0' }}
             >
               ☀ {data.lunch}
             </span>
           )}
 
+          {/* Cena */}
           {editingField === 'dinner' ? (
             <Input
               autoFocus
@@ -96,8 +95,9 @@ export default function DayCard({ dayKey, data, onTap }: Props) {
             />
           ) : (
             <span
+              onClick={(e) => { e.stopPropagation(); onTap('dinner'); }}
               onDoubleClick={(e) => { e.stopPropagation(); setEditingField('dinner'); }}
-              style={{ fontSize: 11, color: '#9ecfef', display: 'block', lineHeight: 1.5, marginTop: 2, cursor: 'text' }}
+              style={{ fontSize: 11, color: '#9ecfef', display: 'block', lineHeight: 1.5, marginTop: 2, cursor: 'pointer', padding: '2px 0' }}
             >
               🌙 {data.dinner}
             </span>

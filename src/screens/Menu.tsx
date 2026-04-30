@@ -21,6 +21,7 @@ import { SYSTEM_PROMPT } from '@/lib/systemPrompt';
 export default function Menu() {
   const { weekMenu, swapDays, addMessage } = useStore();
   const [sheetDay, setSheetDay] = useState<DayKey | null>(null);
+  const [sheetMeal, setSheetMeal] = useState<'lunch' | 'dinner'>('lunch');
   const [isGenerating, setIsGenerating] = useState(false);
   const lastSwapRef = useRef<{ a: DayKey; b: DayKey } | null>(null);
 
@@ -122,7 +123,7 @@ export default function Menu() {
                 key={day}
                 dayKey={day}
                 data={weekMenu[day]}
-                onTap={() => setSheetDay(day)}
+                onTap={(meal) => { setSheetMeal(meal); setSheetDay(day); }}
               />
             ))}
           </div>
@@ -135,6 +136,7 @@ export default function Menu() {
 
       <RecipeSheet
         dayKey={sheetDay}
+        initialMeal={sheetMeal}
         open={sheetDay !== null}
         onClose={() => setSheetDay(null)}
         onAskAI={handleAskAI}
